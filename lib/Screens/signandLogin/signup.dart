@@ -49,9 +49,9 @@ class _StaffSignUpPageState extends State<SignUpScreen> {
     "Petroleum Technology",
   ];
 
-  // 🔹 Backend function - modified for debugging
+  //  Backend function
   Future<void> signupUser() async {
-    final url = "http://localhost:4000/api/auth/register";
+    final url = "https://faculty-portofilo-backend.onrender.com/api/auth/register";
     // For real device, use your PC IP like: http://192.168.x.x:4000
 
     final data = {
