@@ -8,18 +8,15 @@ import 'package:faculty_app1/Screens/signandLogin/signup.dart';
 import 'package:faculty_app1/Widgets/login_footer.dart';
 import 'package:faculty_app1/Model/globaldata.dart';
 
-// 🔐 SharedPreferences token save function
 Future<void> saveToken(String token) async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.setString("token", token);
 }
-
-// 🔐 AuthServices backend login
 class AuthServices {
   static const String baseUrl = "https://faculty-portofilo-backend.onrender.com/api/auth"; 
 
   static Future<Map<String, dynamic>> login(String username, String password) async {
-    final url = Uri.parse("$baseUrl/login"); // backend login endpoint
+    final url = Uri.parse("$baseUrl/login");
     final response = await http.post(
       url,
       headers: {"Content-Type": "application/json"},

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
 
 class UserProfilePage extends StatefulWidget {
   const UserProfilePage({super.key});
@@ -12,6 +13,7 @@ class UserProfilePage extends StatefulWidget {
 
 class _UserProfilePageState extends State<UserProfilePage>
     with SingleTickerProviderStateMixin {
+
   late AnimationController _controller;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
@@ -39,28 +41,41 @@ class _UserProfilePageState extends State<UserProfilePage>
     );
 
     _controller.forward();
-    _loadUserFromPrefs();
+
+    fetchUserProfileFromBackend();  // 🔥 new fetch
   }
 
-  // 🔐 LOAD LOGIN USER DATA (FROM BACKEND LOGIN RESPONSE)
-  Future<void> _loadUserFromPrefs() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final userJson = prefs.getString("userData");
+  Future<void> fetchUserProfileFromBackend() async {
+    setState(() {
+      loading = true;
+    });
 
-      if (userJson == null) {
-        setState(() {
-          loading = false;
-          staffProfileData = null;
-        });
-        return;
-      }
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString("token") ?? "";
 
+    if (token.isEmpty) {
       setState(() {
-        staffProfileData = jsonDecode(userJson);
+        loading = false;
+        staffProfileData = null;
+      });
+      return;
+    }
+
+    // Backend profile API call
+    final response = await http.get(
+      Uri.parse("https://faculty-portofilo-backend.onrender.com/api/auth/profile"),
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer $token",
+      },
+    );
+
+    if (response.statusCode == 200) {
+      setState(() {
+        staffProfileData = jsonDecode(response.body);
         loading = false;
       });
-    } catch (e) {
+    } else {
       setState(() {
         loading = false;
         staffProfileData = null;
@@ -112,12 +127,8 @@ class _UserProfilePageState extends State<UserProfilePage>
                     _infoRow("Employee ID", staffProfileData!["employeeId"]),
                     _infoRow("Designation", staffProfileData!["designation"]),
                     _infoRow("Department", staffProfileData!["department"]),
-                    _infoRow(
-                        "Date of Joining",
-                        staffProfileData!["dateOfJoining"]),
-                    _infoRow(
-                        "Qualification",
-                        staffProfileData!["qualification"]),
+                    _infoRow("Date of Joining", staffProfileData!["dateOfJoining"]),
+                    _infoRow("Qualification", staffProfileData!["qualification"]),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -125,8 +136,7 @@ class _UserProfilePageState extends State<UserProfilePage>
                   title: "Research Profiles",
                   children: [
                     _infoRow("Scopus ID", staffProfileData!["scopusId"]),
-                    _infoRow("Web of Science ID",
-                        staffProfileData!["webofScienceId"]),
+                    _infoRow("Web of Science ID", staffProfileData!["webofScienceId"]),
                     _infoRow("ORCID ID", staffProfileData!["orcidId"]),
                   ],
                 ),
@@ -138,7 +148,6 @@ class _UserProfilePageState extends State<UserProfilePage>
     );
   }
 
-  // 🔹 PROFILE HEADER (UI UNTOUCHED)
   Widget _profileHeader() {
     return Column(
       children: [
@@ -174,9 +183,7 @@ class _UserProfilePageState extends State<UserProfilePage>
     );
   }
 
-  // 🔹 INFO CARD
-  Widget _infoCard(
-      {required String title, required List<Widget> children}) {
+  Widget _infoCard({required String title, required List<Widget> children}) {
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(
@@ -203,7 +210,6 @@ class _UserProfilePageState extends State<UserProfilePage>
     );
   }
 
-  // 🔹 INFO ROW
   Widget _infoRow(String label, String? value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -211,10 +217,7 @@ class _UserProfilePageState extends State<UserProfilePage>
         children: [
           Expanded(
             flex: 3,
-            child: Text(
-              label,
-              style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-            ),
+            child: Text(label, style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
           ),
           Expanded(
             flex: 5,

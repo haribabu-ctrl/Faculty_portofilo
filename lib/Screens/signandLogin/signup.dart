@@ -30,7 +30,7 @@ class _StaffSignUpPageState extends State<SignUpScreen> {
   String? selectedschool;
   String? selectedDepartment;
 
-  final List<String> qualificationOptions = ["PhD", "Non‑PhD"];
+  final List<String> qualificationOptions = ["PhD", "Non-PhD"];
   final List<String> roleOptions = ["Admin", "HOD", "Staff"];
   final List<String> schoolOption = [
     "School Of Engineering",
@@ -49,10 +49,8 @@ class _StaffSignUpPageState extends State<SignUpScreen> {
     "Petroleum Technology",
   ];
 
-  //  Backend function
   Future<void> signupUser() async {
     final url = "https://faculty-portofilo-backend.onrender.com/api/auth/register";
-    // For real device, use your PC IP like: http://192.168.x.x:4000
 
     final data = {
       "username": usernameController.text,
@@ -153,8 +151,11 @@ class _StaffSignUpPageState extends State<SignUpScreen> {
                     _buildField("Name", nameEmpIdController),
                     _buildField("Employ‑ID", employIDController),
                     _buildField("Designation", designationController),
+                    const SizedBox(height: 10,),
                     _buildSchoolField(),
+                    const SizedBox(height: 10,),
                     _buildDepartmentField(),
+                    const SizedBox(height: 10,),
                     _buildField("Date of Joining", dateOfJoiningController),
                     _buildQualificationField(),
                     _buildField("Scopus ID", scopusIdController),
@@ -169,7 +170,7 @@ class _StaffSignUpPageState extends State<SignUpScreen> {
                       child: ElevatedButton(
                         onPressed: () {
                           if (_formKey.currentState!.validate()) {
-                            signupUser(); // call backend
+                            signupUser(); 
                           }
                         },
                         child: const Text("Sign Up"),
