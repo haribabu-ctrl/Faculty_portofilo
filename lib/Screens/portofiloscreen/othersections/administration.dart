@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 int administrationtotal = 0;
 
@@ -13,6 +14,47 @@ class AdministrationPage extends StatefulWidget {
 
 class _AdministrationPageState extends State<AdministrationPage>
     with SingleTickerProviderStateMixin {
+      Future<void> saveAdministration() async {
+
+  for (int i = 0; i < rows.length; i++) {
+
+    int points = int.tryParse(controllers[i].text) ?? 0;
+
+    // row skip allowed
+    if (points == 0 && uploadedPdfs[i] == null) {
+      continue;
+    }
+
+    var request = http.MultipartRequest(
+      "POST",
+      Uri.parse("http://127.0.0.1:4000/api/administration/add"),
+    );
+
+    request.fields["activityTitle"] = rows[i]["title"];
+    request.fields["centralPoints"] = rows[i]["central"].toString();
+    request.fields["deptPoints"] = rows[i]["dept"].toString();
+    request.fields["pointsClaimed"] = points.toString();
+
+    if (uploadedPdfs[i] != null) {
+      request.files.add(
+        await http.MultipartFile.fromPath(
+          "pdf",
+          uploadedPdfs[i]!.path,
+        ),
+      );
+    }
+
+    var response = await request.send();
+
+    if (response.statusCode == 200) {
+      print("Row ${i + 1} saved");
+    } else {
+      print("Error saving row ${i + 1}");
+    }
+  }
+
+  print("All Administration Data Saved");
+}
   late AnimationController _controller;
 
   final int maxTotal = 20;
@@ -272,12 +314,18 @@ class _AdministrationPageState extends State<AdministrationPage>
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-            onPressed: () {
-              setState(() {
-                administrationtotal = totalPoints;
-              });
-              debugPrint("Administration Points Saved Successfully");
-            },
+            onPressed: () async {
+
+  await saveAdministration();
+
+  setState(() {
+    administrationtotal = totalPoints;
+  });
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text("Administration Data Saved")),
+  );
+},
             child: const Text("Save Section"),
           ),
         ],

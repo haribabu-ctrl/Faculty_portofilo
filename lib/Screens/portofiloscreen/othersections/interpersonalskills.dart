@@ -3,9 +3,59 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:http/http.dart' as http;
+import 'dart:html' as html;
+
+
+// Faculty data upload
+Future<bool> uploadInterpersonalRow({
+  required String facultyId,
+  required String parameter,
+  required int score,
+  required int points,
+  Uint8List? pdfBytes,
+  String? pdfName,
+}) async {
+  try {
+    // 1. Prepare MultipartRequest
+    var uri = Uri.parse('http://localhost:4000/api/interpersonal/add');
+    var request = http.MultipartRequest('POST', uri);
+
+    // 2. Add text fields
+    request.fields['facultyId'] = facultyId;
+    request.fields['parameter'] = parameter;
+    request.fields['score'] = score.toString();
+    request.fields['points'] = points.toString();
+
+    // 3. Add PDF file if attached
+    if (pdfBytes != null && pdfName != null) {
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'pdf',         // must match backend multer key name
+          pdfBytes,
+          filename: pdfName,
+        ),
+      );
+    }
+
+    // 4. Send request
+    var response = await request.send();
+    
+    if (response.statusCode == 200) {
+      print("Row uploaded success");
+      return true;
+    } else {
+      print("Upload failed with status: ${response.statusCode}");
+      return false;
+    }
+
+  } catch (e) {
+    print("Error uploading interpersonal row: $e");
+    return false;
+  }
+}
 
 // ignore: avoid_web_libraries_in_flutter
-import 'dart:html' as html;
 int interpersonalskillstotal = 0;
 /* ===================== MODEL ===================== */
 class PhDRow {
@@ -109,7 +159,35 @@ class _InterpersonalSkillsPageState extends State<InterpersonalSkills> {
           children: [
             _header(),
             _table(),
+
             _totalBox(),
+             ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+            onPressed: () async {
+  String facultyId = "FAC123"; // example, may come from user login
+
+  for (int i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    
+    if (row.score > 0) {
+      await uploadInterpersonalRow(
+        facultyId: facultyId,
+        parameter: parameters[i],
+        score: row.score,
+        points: row.points,
+        pdfBytes: row.pdfBytes,
+        pdfName: row.pdfName,
+      );
+    }
+  }
+
+  // After loop, maybe show a toast / alert
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text("All data uploaded")),
+  );
+},
+            child: const Text("Save Section"),
+          ),
           ],
         ),
       ),

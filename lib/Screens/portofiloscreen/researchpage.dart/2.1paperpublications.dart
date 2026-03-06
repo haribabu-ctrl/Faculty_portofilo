@@ -11,8 +11,43 @@ import 'dart:html' as html;
 
 import 'package:faculty_app1/Model/paperpublicationmodel.dart';
 
+import 'package:http/http.dart' as http;
+
+Future<bool> uploadPaperPublication({
+  required String facultyId,
+  required String articleDetails,
+  required String category,
+  required double impactFactor,
+  required double points,
+  Uint8List? pdfBytes,
+  String? pdfName,
+}) async {
+  var uri = Uri.parse('http://localhost:4000/api/paperPublication/add');
+  var request = http.MultipartRequest('POST', uri);
+
+  request.fields['facultyId'] = facultyId;
+  request.fields['articleDetails'] = articleDetails;
+  request.fields['category'] = category;
+  request.fields['impactFactor'] = impactFactor.toString();
+  request.fields['points'] = points.toString();
+
+  if (pdfBytes != null && pdfName != null) {
+    request.files.add(http.MultipartFile.fromBytes(
+      'pdf',
+      pdfBytes,
+      filename: pdfName,
+    ));
+  }
+
+  var response = await request.send();
+  return response.statusCode == 200;
+}
+
 
 double paperpublicationtotal = 0;
+
+
+
 
 class PaperPublication extends StatefulWidget {
   const PaperPublication({super.key});
@@ -88,6 +123,27 @@ class _ResearchPaperPublicationPageState extends State<PaperPublication> {
             ),
             const SizedBox(height: 20),
             _totalCard(),
+            ElevatedButton(
+  onPressed: () async {
+    for (var row in rows) {
+      if (row.category != null && row.articleController.text.isNotEmpty) {
+        await uploadPaperPublication(
+          facultyId: "FAC123",
+          articleDetails: row.articleController.text,
+          category: row.category!,
+          impactFactor: double.tryParse(row.ifController.text) ?? 0,
+          points: row.points,
+          pdfBytes: row.pdfBytes,
+          pdfName: row.pdfName,
+        );
+      }
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("Published data saved")),
+    );
+  },
+  child: Text("Submit Research Publications"),
+)
           ],
         ),
       ),

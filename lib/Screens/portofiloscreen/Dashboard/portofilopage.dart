@@ -11,9 +11,45 @@ import 'package:faculty_app1/Screens/portofiloscreen/othersections/teaching.dart
 import 'package:faculty_app1/Screens/portofiloscreen/researchpage.dart/2.5Novel%20productsTechnology.dart';
 import 'package:faculty_app1/Screens/portofiloscreen/researchpage.dart/2.7citations&h_index.dart';
 import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
-  
+Future<bool> saveDashboardScores({
+  required String facultyId,
+  required double teaching,
+  required double research,
+  required double valueAddition,
+  required double administration,
+  required double interpersonal,
+}) async {
+  try {
+    final url = Uri.parse("http://localhost:4000/api/portfolio/add");
 
+    final response = await http.post(
+      url,
+      headers: {"Content-Type": "application/json"},
+      body: json.encode({
+        "facultyId": facultyId,
+        "teaching": teaching,
+        "research": research,
+        "valueAddition": valueAddition,
+        "administration": administration,
+        "interpersonal": interpersonal,
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      print("Portfolio saved!");
+      return true;
+    } else {
+      print("Error: ${response.body}");
+      return false;
+    }
+  } catch (e) {
+    print("Exception: $e");
+    return false;
+  }
+}
 class FacultyPortfolioPage extends StatefulWidget {
   const FacultyPortfolioPage({super.key});
 
@@ -154,6 +190,28 @@ double get researchtotal =>
                 return _scoreCard(k);
               }).toList(),
             ),
+
+            const SizedBox(height: 30),
+            ElevatedButton(
+  onPressed: () {
+    saveDashboardScores(
+      facultyId: "FAC123", // replace with logged user ID
+      teaching: totalTeachingAvg.toDouble(),
+      research: researchtotal.toDouble(),
+      valueAddition: expertiseTotalPoints.toDouble(),
+      administration: administrationtotal.toDouble(),
+      interpersonal: interpersonalskillstotal.toDouble(),
+    ).then((success) {
+      if (success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Scores Saved!")),
+        );
+      }
+    });
+  },
+  child: Text("Save Portfolio"),
+),
+
 
             const SizedBox(height: 30),
 

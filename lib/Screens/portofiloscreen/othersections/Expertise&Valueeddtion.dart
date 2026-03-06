@@ -3,6 +3,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:html' as html;
 
+import 'package:http/http.dart' as http;
+
 int expertiseTotalPoints = 0;
 
 class ExpertiseValueAddition extends StatefulWidget {
@@ -15,6 +17,44 @@ class ExpertiseValueAddition extends StatefulWidget {
 
 class _ExpertiseValueAdditionPageState
     extends State<ExpertiseValueAddition> {
+
+      Future<void> sendToBackend(Map<String, dynamic> row) async {
+
+    var uri = Uri.parse("http://127.0.0.1:4000/api/expertise/add");
+
+    var request = http.MultipartRequest("POST", uri);
+
+    request.fields['event'] = row['event'] ?? "";
+    request.fields['role'] = row['role'] ?? "";
+    request.fields['duration'] = row['duration'] ?? "";
+    request.fields['type'] = row['type'] ?? "";
+    request.fields['points'] = row['points'].toString();
+
+    if (kIsWeb && row['pdfBytes'] != null) {
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'pdf',
+          row['pdfBytes'],
+          filename: "certificate.pdf",
+        ),
+      );
+    }
+
+    var response = await request.send();
+    
+
+  var resBody = await response.stream.bytesToString();
+
+  print("STATUS : ${response.statusCode}");
+  print("BODY : $resBody");
+
+    if (response.statusCode == 200) {
+      print("✅ Saved to backend");
+    } else {
+      print("❌ Error saving");
+    }
+  }
+
 
   // ======================= 3.1 =======================
   List<Map<String, dynamic>> table31 = [
@@ -123,9 +163,22 @@ class _ExpertiseValueAdditionPageState
         actions: [
           IconButton(
             icon: const Icon(Icons.check),
-            onPressed: () {
-              expertiseTotalPoints = total31and32;
-            },
+            onPressed: () async {
+
+  for (var r in table31) {
+    await sendToBackend(r);
+  }
+
+  for (var r in table32) {
+    await sendToBackend(r);
+  }
+
+  expertiseTotalPoints = total31and32;
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text("Saved to backend")),
+  );
+}
           )
         ],
       ),
